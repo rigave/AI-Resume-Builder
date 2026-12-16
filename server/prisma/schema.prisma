@@ -1,0 +1,161 @@
+// Prisma schema for the AI Resume Builder.
+// Neon Postgres: DATABASE_URL is the pooled URL, DIRECT_URL is used for migrations.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Plan {
+  FREE
+  PRO
+  PREMIUM
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  CREATED
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id               String    @id @default(cuid())
+  name             String
+  email            String    @unique
+  passwordHash     String
+  avatarUrl        String?
+  plan             Plan      @default(FREE)
+  aiCredits        Int       @default(5)
+  aiCreditsResetAt DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  resumes      Resume[]
+  subscription Subscription?
+  payments     Payment[]
+}
+
+model Resume {
+  id         String   @id @default(cuid())
+  userId     String
+  title      String
+  isPublic   Boolean  @default(false)
+  template   String   @default("classic")
+  accent     String   @default("#7209b7")
+  photoUrl   String?
+  photoCutoutUrl String?
+  photoBg    String   @default("original")
+  fullName   String   @default("")
+  email      String   @default("")
+  phone         String   @default("")
+  location      String   @default("")
+  profession    String   @default("")
+  linkedin      String   @default("")
+  website       String   @default("")
+  dob           String   @default("")
+  gender        String   @default("")
+  maritalStatus String   @default("")
+  nationality   String   @default("")
+  skills        String[] @default([])
+  languages     String[] @default([])
+  summary       String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  experiences Experience[]
+  education   Education[]
+
+  @@index([userId])
+}
+
+model Experience {
+  id          String   @id @default(cuid())
+  resumeId    String
+  company     String   @default("")
+  jobTitle    String   @default("")
+  startDate   String?
+  endDate     String?
+  current     Boolean  @default(false)
+  description String   @default("")
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@index([resumeId])
+}
+
+model Education {
+  id          String   @id @default(cuid())
+  resumeId    String
+  school      String   @default("")
+  degree      String   @default("")
+  field       String   @default("")
+  startDate   String?
+  endDate     String?
+  current     Boolean  @default(false)
+  grade       String   @default("")
+  description String   @default("")
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@index([resumeId])
+}
+
+model Subscription {
+  id                String             @id @default(cuid())
+  userId            String             @unique
+  plan              Plan
+  status            SubscriptionStatus @default(ACTIVE)
+  billingCycle      BillingCycle       @default(MONTHLY)
+  provider          String             @default("razorpay")
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  currentPeriodEnd  DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  userId            String
+  plan              Plan
+  billingCycle      BillingCycle
+  amount            Int // paise
+  currency          String        @default("INR")
+  status            PaymentStatus @default(CREATED)
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?
+  razorpaySignature String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

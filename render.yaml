@@ -1,0 +1,43 @@
+# Render blueprint for the Express API.
+# Connect the repository in Render and it will create this web service.
+services:
+  - type: web
+    name: ai-resume-builder-api
+    runtime: node
+    plan: free
+    region: singapore
+    autoDeploy: true
+    # Migrations run during the build so a bad migration fails the deploy.
+    buildCommand: npm ci --include=dev && npm run db:generate && npm run build:server && npm run db:deploy
+    startCommand: npm run start --workspace server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Pin Node so a Render default change cannot break Prisma or the build.
+      - key: NODE_VERSION
+        value: "22"
+      # Set to the deployed Vercel URL. Comma-separate several origins and use
+      # `https://*.vercel.app` if preview deployments should reach the API.
+      - key: CLIENT_URL
+        sync: false
+      # Neon pooled URL (host contains "-pooler").
+      - key: DATABASE_URL
+        sync: false
+      # Neon direct URL, used by Prisma migrations.
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: openai/gpt-4o-mini
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false

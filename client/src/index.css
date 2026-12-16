@@ -1,0 +1,129 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 24px;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    overflow-x: hidden;
+    overflow-x: clip;
+    background: #fcfbfe;
+    color: #111315;
+    font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background: #f3d9ff;
+    color: #3a0ca3;
+  }
+
+  :focus-visible {
+    outline: 2px solid #7209b7;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .marquee-mask {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 3.5%,
+      #000 96.5%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 3.5%,
+      #000 96.5%,
+      transparent 100%
+    );
+  }
+
+  .auth-input {
+    @apply h-[49px] w-full rounded-full border border-[#e4e0ea] bg-white pl-[44px] pr-5 text-[14px] text-ink outline-none transition placeholder:text-[#9b97a3] focus:border-brand-400 focus:ring-4 focus:ring-brand-100/60;
+  }
+
+  .footer-link {
+    @apply text-[13px] leading-[1.5] text-[#5d5863] transition-colors hover:text-brand-700;
+  }
+}
+
+/* Photos with a removed background keep their accent fill when printed. */
+.resume-photo {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #resume-preview,
+  #resume-preview * {
+    visibility: visible;
+  }
+
+  #resume-preview {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# build output
+client/dist/
+server/dist/
+
+# local environment
+.env
+.env.*
+!.env.example
+# Render values generated for this machine (contains live secrets)
+server/.env.render
+
+# editor and OS files
+.vscode/
+.idea/
+.vercel/
+.DS_Store
+Thumbs.db
+
+# logs
+*.log
+npm-debug.log*
