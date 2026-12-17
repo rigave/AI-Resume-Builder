@@ -9,6 +9,7 @@ export function serializeUser(user: User) {
     avatarUrl: user.avatarUrl,
     plan: planIdFromEnum(user.plan),
     aiCredits: user.aiCredits,
+    emailVerified: Boolean(user.emailVerifiedAt),
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };

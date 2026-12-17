@@ -72,6 +72,7 @@ export type SessionUser = {
   avatarUrl?: string | null;
   plan: PlanId;
   aiCredits: number;
+  emailVerified?: boolean;
   createdAt?: string;
   updatedAt?: string;
 };

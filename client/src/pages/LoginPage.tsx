@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Lock, Mail } from "lucide-react";
 import AuthCard, { AuthInput } from "../components/AuthCard";
+import { ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 export default function LoginPage() {
@@ -24,6 +25,20 @@ export default function LoginPage() {
       await login(email, password);
       navigate("/dashboard", { replace: true });
     } catch (requestError) {
+      if (requestError instanceof ApiError && requestError.status === 403) {
+        const details = requestError.details as
+          | { code?: string; email?: string }
+          | undefined;
+
+        if (details?.code === "EMAIL_NOT_VERIFIED") {
+          navigate(
+            `/verify-email?email=${encodeURIComponent(details.email ?? email)}`,
+            { replace: true },
+          );
+          return;
+        }
+      }
+
       setError(
         requestError instanceof Error
           ? requestError.message
@@ -64,14 +79,12 @@ export default function LoginPage() {
         )}
 
         <div className="mt-2 leading-[18px]">
-          <a
-            href="#"
-            onClick={(event) => event.preventDefault()}
-            title="Password reset is coming soon"
+          <Link
+            to="/forgot-password"
             className="text-[12.5px] font-medium text-[#7209b7] transition hover:text-brand-700"
           >
             Forget password?
-          </a>
+          </Link>
         </div>
 
         <button

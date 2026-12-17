@@ -141,6 +141,14 @@ function fallbackMessage(status: number, path: string, rawBody: string) {
 
 type AuthResponse = { token: string; user: SessionUser };
 
+export type SignupResponse = {
+  requiresVerification: true;
+  email: string;
+  emailSent: boolean;
+  /** Only present when the API runs in development without an email provider. */
+  devCode?: string;
+};
+
 export async function apiLogin(email: string, password: string) {
   const data = await apiRequest<AuthResponse>("/auth/login", {
     method: "POST",
@@ -151,9 +159,42 @@ export async function apiLogin(email: string, password: string) {
 }
 
 export async function apiSignup(name: string, email: string, password: string) {
-  const data = await apiRequest<AuthResponse>("/auth/signup", {
+  return apiRequest<SignupResponse>("/auth/signup", {
     method: "POST",
     body: JSON.stringify({ name, email, password }),
+  });
+}
+
+export async function apiVerifyEmail(email: string, code: string) {
+  const data = await apiRequest<AuthResponse>("/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ email, code }),
+  });
+  setToken(data.token);
+  return data.user;
+}
+
+export async function apiResendVerification(email: string) {
+  return apiRequest<{ message: string; devCode?: string }>(
+    "/auth/resend-verification",
+    {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    },
+  );
+}
+
+export async function apiForgotPassword(email: string) {
+  return apiRequest<{ message: string }>("/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function apiResetPassword(token: string, password: string) {
+  const data = await apiRequest<AuthResponse>("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ token, password }),
   });
   setToken(data.token);
   return data.user;

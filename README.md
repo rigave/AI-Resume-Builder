@@ -111,8 +111,12 @@ All routes are prefixed with `/api`.
 | Method | Route | Auth | Description |
 | --- | --- | --- | --- |
 | GET | `/health` | — | Health check |
-| POST | `/auth/signup` | — | Create an account, returns a JWT |
-| POST | `/auth/login` | — | Log in, returns a JWT |
+| POST | `/auth/signup` | - | Create an account and email a 6-digit verification code |
+| POST | `/auth/verify-email` | - | Verify the code and return a JWT |
+| POST | `/auth/resend-verification` | - | Send a new verification code |
+| POST | `/auth/login` | - | Log in (requires a verified email), returns a JWT |
+| POST | `/auth/forgot-password` | - | Email a password reset link |
+| POST | `/auth/reset-password` | - | Set a new password with the reset token |
 | GET | `/auth/me` | Bearer | Current user |
 | GET | `/resumes` | Bearer | List resumes |
 | POST | `/resumes` | Bearer | Create a resume (plan limit enforced) |
@@ -128,6 +132,13 @@ All routes are prefixed with `/api`.
 | POST | `/billing/webhook` | Razorpay | Handle `payment.captured` / `payment.failed` |
 
 Send the token as `Authorization: Bearer <token>`.
+
+New accounts must verify their email with the 6-digit code before they can log
+in. Codes expire after 15 minutes, allow 5 attempts, and are stored as an HMAC
+rather than plaintext. Password reset links expire after 30 minutes, are
+single-use, and invalidate existing sessions via a token version. In local
+development an empty `RESEND_API_KEY` logs emails to the API console (and the
+signup/verify response includes a dev-only code); production requires Resend.
 
 The resume JSON matches the client model: `personal` is nested, and experiences
 are replaced on each `PUT`.
@@ -203,6 +214,8 @@ render.yaml            API blueprint, env vars, health check
    | `DIRECT_URL` | Neon **direct** URL |
    | `CLIENT_URL` | Your Vercel URL (e.g. `https://your-app.vercel.app`). Comma-separate several origins; `https://*.vercel.app` allows preview deployments. |
    | `JWT_SECRET` | 32+ random characters |
+   | `RESEND_API_KEY` | Resend API key for verification codes and password reset emails (required in production) |
+   | `EMAIL_FROM` | Verified Resend sender, e.g. `MG World <no-reply@yourdomain.com>` |
    | `OPENROUTER_API_KEY` | OpenRouter key |
    | `OPENROUTER_MODEL` | `openai/gpt-4o-mini` (or another model) |
    | `RAZORPAY_KEY_ID` | Razorpay key id |

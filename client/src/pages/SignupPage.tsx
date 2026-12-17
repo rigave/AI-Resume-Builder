@@ -32,8 +32,15 @@ export default function SignupPage() {
 
     setPending(true);
     try {
-      await signup(name, email, password);
-      navigate("/dashboard", { replace: true });
+      const result = await signup(name, email, password);
+      navigate(`/verify-email?email=${encodeURIComponent(result.email)}`, {
+        replace: true,
+        state: {
+          justSent: true,
+          emailSent: result.emailSent,
+          devCode: result.devCode,
+        },
+      });
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -74,17 +81,6 @@ export default function SignupPage() {
             {error}
           </p>
         )}
-
-        <div className="mt-2 leading-[18px]">
-          <a
-            href="#"
-            onClick={(event) => event.preventDefault()}
-            title="Password reset is coming soon"
-            className="text-[12.5px] font-medium text-[#7209b7] transition hover:text-brand-700"
-          >
-            Forget password?
-          </a>
-        </div>
 
         <button
           type="submit"

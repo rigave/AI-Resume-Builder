@@ -31,6 +31,12 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 7d
+      # Resend API key (https://resend.com/api-keys) for verification codes
+      # and password reset links. Required in production.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: "MG World <onboarding@resend.dev>"
       - key: OPENROUTER_API_KEY
         sync: false
       - key: OPENROUTER_MODEL

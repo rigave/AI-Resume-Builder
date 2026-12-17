@@ -17,6 +17,10 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   JWT_EXPIRES_IN: z.string().default("7d"),
 
+  // Resend delivers verification codes and password reset links.
+  RESEND_API_KEY: optionalSecret,
+  EMAIL_FROM: z.string().default("MG World <onboarding@resend.dev>"),
+
   OPENROUTER_API_KEY: optionalSecret,
   OPENROUTER_MODEL: z.string().default("openai/gpt-4o-mini"),
 

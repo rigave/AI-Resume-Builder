@@ -45,6 +45,15 @@ model User {
   plan             Plan      @default(FREE)
   aiCredits        Int       @default(5)
   aiCreditsResetAt DateTime?
+  emailVerifiedAt  DateTime?
+  emailVerificationCodeHash     String?
+  emailVerificationExpiresAt    DateTime?
+  emailVerificationSentAt       DateTime?
+  emailVerificationAttempts     Int       @default(0)
+  passwordResetTokenHash        String?   @unique
+  passwordResetExpiresAt        DateTime?
+  passwordResetSentAt           DateTime?
+  tokenVersion     Int       @default(0)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

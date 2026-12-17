@@ -13,6 +13,11 @@ type AuthInputProps = {
   type?: string;
   placeholder: string;
   autoComplete?: string;
+  defaultValue?: string;
+  inputMode?: "text" | "email" | "numeric";
+  pattern?: string;
+  maxLength?: number;
+  autoFocus?: boolean;
 };
 
 export function AuthInput({
@@ -21,6 +26,11 @@ export function AuthInput({
   type = "text",
   placeholder,
   autoComplete,
+  defaultValue,
+  inputMode,
+  pattern,
+  maxLength,
+  autoFocus,
 }: AuthInputProps) {
   return (
     <div className="relative">
@@ -36,6 +46,11 @@ export function AuthInput({
         type={type}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        defaultValue={defaultValue}
+        inputMode={inputMode}
+        pattern={pattern}
+        maxLength={maxLength}
+        autoFocus={autoFocus}
         required
       />
     </div>

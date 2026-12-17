@@ -11,14 +11,20 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
     }
 
     const token = header.slice("Bearer ".length).trim();
-    const userId = verifyToken(token);
-    if (!userId) {
+    const payload = verifyToken(token);
+    if (!payload) {
       throw new ApiError(401, "Invalid or expired token");
     }
 
-    const user = await prisma.user.findUnique({ where: { id: userId } });
+    const user = await prisma.user.findUnique({ where: { id: payload.userId } });
     if (!user) {
       throw new ApiError(401, "Account no longer exists");
+    }
+    if (payload.tokenVersion !== user.tokenVersion) {
+      throw new ApiError(401, "Session expired. Please log in again.");
+    }
+    if (!user.emailVerifiedAt) {
+      throw new ApiError(403, "Please verify your email address before continuing.");
     }
 
     req.user = user;

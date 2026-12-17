@@ -9,11 +9,16 @@ import {
 } from "react";
 import { Navigate } from "react-router-dom";
 import {
+  apiForgotPassword,
   apiLogin,
   apiMe,
+  apiResendVerification,
+  apiResetPassword,
   apiSignup,
+  apiVerifyEmail,
   getToken,
   setToken,
+  type SignupResponse,
 } from "./api";
 import type { SessionUser } from "./resumeStore";
 
@@ -25,7 +30,11 @@ type AuthContextValue = {
     name: string,
     email: string,
     password: string,
-  ) => Promise<SessionUser>;
+  ) => Promise<SignupResponse>;
+  verifyEmail: (email: string, code: string) => Promise<SessionUser>;
+  resendVerification: (email: string) => Promise<{ message: string; devCode?: string }>;
+  forgotPassword: (email: string) => Promise<{ message: string }>;
+  resetPassword: (token: string, password: string) => Promise<SessionUser>;
   logout: () => void;
   refreshUser: () => Promise<SessionUser | null>;
 };
@@ -67,13 +76,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signup = useCallback(
-    async (name: string, email: string, password: string) => {
-      const next = await apiSignup(name, email, password);
-      setUser(next);
-      return next;
-    },
+    async (name: string, email: string, password: string) =>
+      apiSignup(name, email, password),
     [],
   );
+
+  const verifyEmail = useCallback(async (email: string, code: string) => {
+    const next = await apiVerifyEmail(email, code);
+    setUser(next);
+    return next;
+  }, []);
+
+  const resendVerification = useCallback(
+    (email: string) => apiResendVerification(email),
+    [],
+  );
+
+  const forgotPassword = useCallback(
+    (email: string) => apiForgotPassword(email),
+    [],
+  );
+
+  const resetPassword = useCallback(async (token: string, password: string) => {
+    const next = await apiResetPassword(token, password);
+    setUser(next);
+    return next;
+  }, []);
 
   const logout = useCallback(() => {
     setToken(null);
@@ -92,8 +120,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, signup, logout, refreshUser }),
-    [user, loading, login, signup, logout, refreshUser],
+    () => ({
+      user,
+      loading,
+      login,
+      signup,
+      verifyEmail,
+      resendVerification,
+      forgotPassword,
+      resetPassword,
+      logout,
+      refreshUser,
+    }),
+    [
+      user,
+      loading,
+      login,
+      signup,
+      verifyEmail,
+      resendVerification,
+      forgotPassword,
+      resetPassword,
+      logout,
+      refreshUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
