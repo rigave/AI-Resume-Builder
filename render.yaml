@@ -31,12 +31,14 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 7d
-      # Resend API key (https://resend.com/api-keys) for verification codes
-      # and password reset links. Required in production.
-      - key: RESEND_API_KEY
+      # SendGrid API key for verification codes and password reset links.
+      # Nodemailer uses SendGrid's HTTPS API, so no SMTP ports are needed
+      # (Render's free web services block outbound SMTP).
+      - key: SENDGRID_API_KEY
         sync: false
+      # A SendGrid Single Sender Verified address (or authenticated domain).
       - key: EMAIL_FROM
-        value: "MG World <onboarding@resend.dev>"
+        sync: false
       # Google OAuth Web client ID used to verify Google sign-in ID tokens.
       # The same value goes to Vercel as VITE_GOOGLE_CLIENT_ID.
       - key: GOOGLE_CLIENT_ID

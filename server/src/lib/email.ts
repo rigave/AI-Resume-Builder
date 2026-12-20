@@ -1,7 +1,152 @@
+import sgMail, { type MailDataRequired } from "@sendgrid/mail";
+import nodemailer, { type Transport, type Transporter } from "nodemailer";
+import type MailMessage from "nodemailer/lib/mailer/mail-message";
 import { env } from "../env";
 import { ApiError } from "./errors";
 
-const RESEND_ENDPOINT = "https://api.resend.com/emails";
+type SendGridInfo = {
+  messageId: string;
+  accepted: string[];
+  rejected: string[];
+  response: string;
+};
+
+type NormalizedAddress = {
+  email: string;
+  name?: string;
+};
+
+function toAddress(value: unknown): NormalizedAddress | undefined {
+  if (!value) return undefined;
+
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const address = toAddress(entry);
+      if (address) return address;
+    }
+    return undefined;
+  }
+
+  if (typeof value === "string") {
+    const email = value.trim();
+    return email ? { email } : undefined;
+  }
+
+  if (typeof value === "object" && "address" in value) {
+    const record = value as { address?: unknown; name?: unknown };
+    const email = typeof record.address === "string" ? record.address.trim() : "";
+    if (!email) return undefined;
+
+    const name = typeof record.name === "string" ? record.name.trim() : "";
+    return name ? { email, name } : { email };
+  }
+
+  return undefined;
+}
+
+function toAddresses(value: unknown): NormalizedAddress[] {
+  if (Array.isArray(value)) {
+    return value.flatMap((entry) => {
+      const address = toAddress(entry);
+      return address ? [address] : [];
+    });
+  }
+
+  const address = toAddress(value);
+  return address ? [address] : [];
+}
+
+function sendGridErrorMessage(error: unknown) {
+  const candidate = error as {
+    message?: string;
+    response?: { body?: { errors?: Array<{ message?: string }> } };
+  };
+  const details = candidate.response?.body?.errors
+    ?.map((entry) => entry.message)
+    .filter((message): message is string => Boolean(message));
+
+  return details?.length
+    ? details.join("; ")
+    : candidate.message || "SendGrid request failed";
+}
+
+// Render's free web services block outbound SMTP ports, so Nodemailer hands
+// each normalized message to SendGrid's HTTPS API instead of opening SMTP.
+class SendGridTransport implements Transport<SendGridInfo> {
+  name = "SendGrid";
+  version = "1.0.0";
+
+  constructor(apiKey: string) {
+    sgMail.setApiKey(apiKey);
+    sgMail.setTimeout(10_000);
+  }
+
+  send(
+    mail: MailMessage<SendGridInfo>,
+    callback: (error: Error | null, info: SendGridInfo) => void,
+  ) {
+    mail.normalize((error, source) => {
+      if (error || !source) {
+        callback(
+          error ?? new Error("Could not prepare the email"),
+          null as unknown as SendGridInfo,
+        );
+        return;
+      }
+
+      const to = toAddresses(source.to);
+      const from = toAddress(source.from);
+      if (!to.length || !from) {
+        callback(
+          new Error("Email sender or recipient is missing"),
+          null as unknown as SendGridInfo,
+        );
+        return;
+      }
+
+      const message: MailDataRequired = {
+        to,
+        from,
+        subject: source.subject ?? "",
+        text: typeof source.text === "string" ? source.text : "",
+        html: typeof source.html === "string" ? source.html : "",
+      };
+
+      sgMail
+        .send(message)
+        .then(([response]) => {
+          callback(null, {
+            messageId: String(response.headers["x-message-id"] ?? ""),
+            accepted: to.map((address) => address.email),
+            rejected: [],
+            response: String(response.statusCode),
+          });
+        })
+        .catch((sendError: unknown) => {
+          callback(
+            new Error(sendGridErrorMessage(sendError)),
+            null as unknown as SendGridInfo,
+          );
+        });
+    });
+  }
+}
+
+let transporter: Transporter<SendGridInfo> | null = null;
+
+function getTransporter(): Transporter<SendGridInfo> {
+  if (!env.SENDGRID_API_KEY) {
+    throw new ApiError(503, "Email delivery is not configured on the server");
+  }
+
+  if (!transporter) {
+    transporter = nodemailer.createTransport(
+      new SendGridTransport(env.SENDGRID_API_KEY),
+    ) as unknown as Transporter<SendGridInfo>;
+  }
+
+  return transporter;
+}
 
 function clientBaseUrl() {
   const first = env.CLIENT_URL.split(",")[0]?.trim() || "http://localhost:5173";
@@ -41,7 +186,7 @@ async function sendEmail(input: {
   html: string;
   text: string;
 }): Promise<boolean> {
-  if (!env.RESEND_API_KEY) {
+  if (!env.SENDGRID_API_KEY) {
     if (env.NODE_ENV === "production") {
       throw new ApiError(503, "Email delivery is not configured on the server");
     }
@@ -54,39 +199,44 @@ async function sendEmail(input: {
     return false;
   }
 
-  let response: Response;
+  if (!env.EMAIL_FROM) {
+    throw new ApiError(503, "Email sender is not configured on the server");
+  }
+
   try {
-    response = await fetch(RESEND_ENDPOINT, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: env.EMAIL_FROM,
-        to: [input.to],
-        subject: input.subject,
-        html: input.html,
-        text: input.text,
-      }),
-      signal: AbortSignal.timeout(10_000),
+    const info = await getTransporter().sendMail({
+      from: env.EMAIL_FROM,
+      to: input.to,
+      subject: input.subject,
+      html: input.html,
+      text: input.text,
     });
+
+    if (info.rejected?.length) {
+      console.error("SendGrid rejected the recipient", info.rejected);
+      throw new ApiError(502, "Could not send email. Please try again.");
+    }
+
+    console.info(`[email] Sent "${input.subject}" to ${input.to} (${info.messageId})`);
+    return true;
   } catch (error) {
-    console.error("Resend request failed", error);
+    if (error instanceof ApiError) {
+      throw error;
+    }
+
+    console.error(
+      "SendGrid email failed",
+      error instanceof Error ? error.message : error,
+    );
     throw new ApiError(502, "Could not send email. Please try again.");
   }
-
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    console.error("Resend rejected the email", response.status, detail);
-    throw new ApiError(502, "Could not send email. Please try again.");
-  }
-
-  return true;
 }
 
 export function assertEmailConfigured() {
-  if (!env.RESEND_API_KEY && env.NODE_ENV === "production") {
+  if (
+    env.NODE_ENV === "production" &&
+    (!env.SENDGRID_API_KEY || !env.EMAIL_FROM)
+  ) {
     throw new ApiError(503, "Email delivery is not configured on the server");
   }
 }

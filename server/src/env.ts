@@ -20,9 +20,10 @@ const envSchema = z.object({
   // Google Identity Services client ID used to verify Google sign-in ID tokens.
   GOOGLE_CLIENT_ID: optionalSecret,
 
-  // Resend delivers verification codes and password reset links.
-  RESEND_API_KEY: optionalSecret,
-  EMAIL_FROM: z.string().default("MG World <onboarding@resend.dev>"),
+  // SendGrid (through Nodemailer) delivers verification codes and password
+  // reset links via its HTTPS API, avoiding outbound SMTP restrictions.
+  SENDGRID_API_KEY: optionalSecret,
+  EMAIL_FROM: z.string().default(""),
 
   OPENROUTER_API_KEY: optionalSecret,
   OPENROUTER_MODEL: z.string().default("openai/gpt-4o-mini"),

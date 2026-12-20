@@ -58,7 +58,7 @@ cp server/.env.example server/.env
 ```
 
 Fill in `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `OPENROUTER_API_KEY`, and the
-Razorpay keys. `RESEND_API_KEY` enables real verification/reset emails (leave
+Razorpay keys. `SENDGRID_API_KEY` enables real verification/reset emails (leave
 it empty locally to print them to the API console instead), and
 `GOOGLE_CLIENT_ID` enables Google sign-in. Generate a JWT secret with:
 
@@ -146,8 +146,11 @@ is created already verified). Google ID tokens are verified server-side against
 hash. Codes expire after 15 minutes, allow 5 attempts, and are stored as an HMAC
 rather than plaintext. Password reset links expire after 30 minutes, are
 single-use, and invalidate existing sessions via a token version. In local
-development an empty `RESEND_API_KEY` logs emails to the API console (and the
-signup/verify response includes a dev-only code); production requires Resend.
+development an empty `SENDGRID_API_KEY` logs emails to the API console (and the
+signup/verify response includes a dev-only code); production requires SendGrid.
+Emails are sent with Nodemailer through SendGrid's HTTPS API, so no SMTP ports
+are needed (Render's free plan blocks outbound SMTP). `EMAIL_FROM` must be a
+Single Sender Verified address (or an authenticated domain) in SendGrid.
 
 The resume JSON matches the client model: `personal` is nested, and experiences
 are replaced on each `PUT`.
@@ -224,13 +227,18 @@ render.yaml            API blueprint, env vars, health check
    | `CLIENT_URL` | Your Vercel URL (e.g. `https://your-app.vercel.app`). Comma-separate several origins; `https://*.vercel.app` allows preview deployments. |
    | `JWT_SECRET` | 32+ random characters |
    | `GOOGLE_CLIENT_ID` | Google OAuth **Web** client ID used to verify Google sign-in ID tokens |
-   | `RESEND_API_KEY` | Resend API key for verification codes and password reset emails (required in production) |
-   | `EMAIL_FROM` | Verified Resend sender, e.g. `MG World <no-reply@yourdomain.com>` |
+   | `SENDGRID_API_KEY` | SendGrid API key with Mail Send permission for verification codes and password reset emails (required in production) |
+   | `EMAIL_FROM` | SendGrid Single Sender Verified address (or authenticated domain), e.g. `MG World <you@gmail.com>` |
    | `OPENROUTER_API_KEY` | OpenRouter key |
    | `OPENROUTER_MODEL` | `openai/gpt-4o-mini` (or another model) |
    | `RAZORPAY_KEY_ID` | Razorpay key id |
    | `RAZORPAY_KEY_SECRET` | Razorpay key secret |
    | `RAZORPAY_WEBHOOK_SECRET` | Secret from the Razorpay webhook settings |
+
+   For email, create a SendGrid API key with **Mail Send** permission and verify
+   a sender under **Sender Authentication → Single Sender Verification**. Set
+   `SENDGRID_API_KEY` and `EMAIL_FROM` to that exact verified address. Nodemailer
+   uses SendGrid's HTTPS API, so no SMTP ports are needed.
 
    `PORT` is provided by Render; do not set it. A ready-to-paste copy of these
    values is generated locally at `server/.env.render` (git-ignored), or use
