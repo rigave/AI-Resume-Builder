@@ -23,7 +23,7 @@ to the print/PDF output. Template definitions live in
 - React 18 + TypeScript, Vite, Tailwind CSS
 - Express + TypeScript API
 - Prisma ORM with Neon Postgres
-- JWT authentication (bcrypt password hashing)
+- JWT authentication (bcrypt password hashing) with email verification, password reset, and Google sign-in
 - OpenRouter for professional summaries and job descriptions
 - Razorpay for payments (Orders API + signed webhooks)
 
@@ -58,7 +58,9 @@ cp server/.env.example server/.env
 ```
 
 Fill in `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `OPENROUTER_API_KEY`, and the
-Razorpay keys. Generate a JWT secret with:
+Razorpay keys. `RESEND_API_KEY` enables real verification/reset emails (leave
+it empty locally to print them to the API console instead), and
+`GOOGLE_CLIENT_ID` enables Google sign-in. Generate a JWT secret with:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
@@ -81,8 +83,11 @@ npm run dev
 ```
 
 This starts both the API on `http://localhost:5001` and the client on
-`http://localhost:5173`. The Vite dev server proxies `/api` to the API, so the
-client needs no environment variables locally.
+`http://localhost:5173`. The Vite dev server proxies `/api` to the API, so
+`VITE_API_URL` is not needed locally. To enable the Google button in local
+development, put `VITE_GOOGLE_CLIENT_ID=<client-id>` in `client/.env.local`
+(restart Vite after changing it) and add `http://localhost:5173` as an
+authorized JavaScript origin in Google Cloud Console.
 
 You can also run them in separate terminals with `npm run dev:server` and
 `npm run dev:client`. If port 5001 is busy, start the API on another port
@@ -115,6 +120,7 @@ All routes are prefixed with `/api`.
 | POST | `/auth/verify-email` | - | Verify the code and return a JWT |
 | POST | `/auth/resend-verification` | - | Send a new verification code |
 | POST | `/auth/login` | - | Log in (requires a verified email), returns a JWT |
+| POST | `/auth/google` | - | Verify a Google ID token, link/create the account, return a JWT |
 | POST | `/auth/forgot-password` | - | Email a password reset link |
 | POST | `/auth/reset-password` | - | Set a new password with the reset token |
 | GET | `/auth/me` | Bearer | Current user |
@@ -134,7 +140,10 @@ All routes are prefixed with `/api`.
 Send the token as `Authorization: Bearer <token>`.
 
 New accounts must verify their email with the 6-digit code before they can log
-in. Codes expire after 15 minutes, allow 5 attempts, and are stored as an HMAC
+in, unless they sign up with Google (Google verifies the email and the account
+is created already verified). Google ID tokens are verified server-side against
+`GOOGLE_CLIENT_ID`, and Google-only accounts get an unguessable random password
+hash. Codes expire after 15 minutes, allow 5 attempts, and are stored as an HMAC
 rather than plaintext. Password reset links expire after 30 minutes, are
 single-use, and invalidate existing sessions via a token version. In local
 development an empty `RESEND_API_KEY` logs emails to the API console (and the
@@ -214,6 +223,7 @@ render.yaml            API blueprint, env vars, health check
    | `DIRECT_URL` | Neon **direct** URL |
    | `CLIENT_URL` | Your Vercel URL (e.g. `https://your-app.vercel.app`). Comma-separate several origins; `https://*.vercel.app` allows preview deployments. |
    | `JWT_SECRET` | 32+ random characters |
+   | `GOOGLE_CLIENT_ID` | Google OAuth **Web** client ID used to verify Google sign-in ID tokens |
    | `RESEND_API_KEY` | Resend API key for verification codes and password reset emails (required in production) |
    | `EMAIL_FROM` | Verified Resend sender, e.g. `MG World <no-reply@yourdomain.com>` |
    | `OPENROUTER_API_KEY` | OpenRouter key |
@@ -236,11 +246,29 @@ render.yaml            API blueprint, env vars, health check
 2. Keep the **Root Directory** at the repository root. `vercel.json` sets the
    Vite framework, runs `npm run build`, publishes `client/dist`, and rewrites
    all routes to `index.html` so `/dashboard` and `/editor/:id` work on refresh.
-3. Add the environment variable `VITE_API_URL` =
-   `https://<your-render-service>.onrender.com/api`. The `/api` suffix is
-   optional: an origin-only value is normalized automatically.
+3. Add the environment variables:
+   - `VITE_API_URL` = `https://<your-render-service>.onrender.com/api`. The `/api`
+     suffix is optional: an origin-only value is normalized automatically.
+   - `VITE_GOOGLE_CLIENT_ID` = the same Google OAuth **Web** client ID as the API
+     (see below). It is baked into the build, so redeploy after adding it.
 4. Deploy, then copy the production URL into Render's `CLIENT_URL` and redeploy
    the API so CORS allows it.
+
+### Google sign-in
+
+1. In Google Cloud Console, create (or select) a project and configure the
+   OAuth consent screen (External, add your app name and support email).
+2. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID**.
+3. Choose **Web application** and add **Authorized JavaScript origins**:
+   `http://localhost:5173` and your Vercel production origin
+   (`https://<your-app>.vercel.app`). Redirect URIs are not needed for the
+   Google Identity Services popup flow.
+4. Copy the client ID (ends in `.apps.googleusercontent.com`) to both:
+   - Render: `GOOGLE_CLIENT_ID`
+   - Vercel: `VITE_GOOGLE_CLIENT_ID` (then redeploy the client)
+5. Google sign-in creates verified accounts without sending email. Existing
+   email/password accounts with the same verified email are linked on first
+   Google sign-in. No client secret is stored on the server.
 
 ### Razorpay webhook
 

@@ -2,6 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { OAuth2Client, type TokenPayload } from "google-auth-library";
 import { z } from "zod";
 import { env } from "../env";
 import { prisma } from "../lib/prisma";
@@ -46,6 +47,12 @@ const resetPasswordSchema = z.object({
   token: z.string().trim().min(32).max(200),
   password: z.string().min(8, "Password must be at least 8 characters").max(72),
 });
+
+const googleAuthSchema = z.object({
+  credential: z.string().trim().min(20).max(5000),
+});
+
+const googleClient = new OAuth2Client();
 
 const authActionLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -185,6 +192,91 @@ router.post(
         "Please verify your email address before logging in.",
         { code: "EMAIL_NOT_VERIFIED", email: user.email },
       );
+    }
+
+    res.json({
+      token: signToken(user.id, user.tokenVersion),
+      user: serializeUser(user),
+    });
+  }),
+);
+
+router.post(
+  "/google",
+  asyncHandler(async (req, res) => {
+    if (!env.GOOGLE_CLIENT_ID) {
+      throw new ApiError(503, "Google sign-in is not configured on the server");
+    }
+
+    const body = googleAuthSchema.parse(req.body);
+
+    let payload: TokenPayload | undefined;
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: body.credential,
+        audience: env.GOOGLE_CLIENT_ID,
+      });
+      payload = ticket.getPayload();
+    } catch (error) {
+      console.error("Google token verification failed", error);
+      throw new ApiError(401, "Google sign-in could not be verified. Please try again.");
+    }
+
+    if (!payload?.sub || !payload.email || payload.email_verified !== true) {
+      throw new ApiError(401, "Your Google account email is not verified.");
+    }
+
+    const email = payload.email.trim().toLowerCase();
+    const googleId = payload.sub;
+    const avatarUrl =
+      typeof payload.picture === "string" && payload.picture ? payload.picture : null;
+    const name = (
+      payload.name?.trim() ||
+      email.split("@")[0] ||
+      "MG World user"
+    ).slice(0, 80);
+
+    const existing = await prisma.user.findUnique({ where: { email } });
+    let user;
+
+    if (existing) {
+      if (existing.googleId && existing.googleId !== googleId) {
+        throw new ApiError(
+          409,
+          "This email is already linked to a different Google account",
+        );
+      }
+
+      // Google has verified this email, so an unverified password account can
+      // finish setup and existing verified accounts can link Google safely.
+      user = await prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          googleId,
+          emailVerifiedAt: existing.emailVerifiedAt ?? new Date(),
+          avatarUrl: existing.avatarUrl ?? avatarUrl,
+          emailVerificationCodeHash: null,
+          emailVerificationExpiresAt: null,
+          emailVerificationSentAt: null,
+          emailVerificationAttempts: 0,
+        },
+      });
+    } else {
+      // Google-only accounts get an unguessable random password hash; they can
+      // still set a password later through the forgot-password flow.
+      const passwordHash = await bcrypt.hash(randomBytes(32).toString("hex"), 10);
+
+      user = await prisma.user.create({
+        data: {
+          name,
+          email,
+          googleId,
+          passwordHash,
+          avatarUrl,
+          emailVerifiedAt: new Date(),
+          aiCredits: PLANS.free.aiCredits,
+        },
+      });
     }
 
     res.json({

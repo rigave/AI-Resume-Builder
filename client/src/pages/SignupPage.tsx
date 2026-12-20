@@ -2,11 +2,12 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Lock, Mail, User } from "lucide-react";
 import AuthCard, { AuthInput } from "../components/AuthCard";
+import GoogleAuthButton from "../components/GoogleAuthButton";
 import { useAuth } from "../lib/auth";
 
 export default function SignupPage() {
   const navigate = useNavigate();
-  const { user, signup } = useAuth();
+  const { user, signup, loginWithGoogle } = useAuth();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -52,6 +53,12 @@ export default function SignupPage() {
     }
   };
 
+  const handleGoogleCredential = async (credential: string) => {
+    setError("");
+    await loginWithGoogle(credential);
+    navigate("/dashboard", { replace: true });
+  };
+
   return (
     <AuthCard title="Sign up" subtitle="Please register to continue">
       <form className="mt-[18px]" onSubmit={handleSubmit}>
@@ -89,6 +96,11 @@ export default function SignupPage() {
         >
           {pending ? "Creating account..." : "Sign up"}
         </button>
+
+        <GoogleAuthButton
+          onCredential={handleGoogleCredential}
+          onError={setError}
+        />
 
         <p className="mt-[8px] text-center text-[12.5px] leading-[18px] text-[#555b57]">
           Already have an account?{" "}

@@ -37,6 +37,10 @@ services:
         sync: false
       - key: EMAIL_FROM
         value: "MG World <onboarding@resend.dev>"
+      # Google OAuth Web client ID used to verify Google sign-in ID tokens.
+      # The same value goes to Vercel as VITE_GOOGLE_CLIENT_ID.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
       - key: OPENROUTER_API_KEY
         sync: false
       - key: OPENROUTER_MODEL

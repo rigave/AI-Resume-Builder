@@ -158,6 +158,15 @@ export async function apiLogin(email: string, password: string) {
   return data.user;
 }
 
+export async function apiGoogleLogin(credential: string) {
+  const data = await apiRequest<AuthResponse>("/auth/google", {
+    method: "POST",
+    body: JSON.stringify({ credential }),
+  });
+  setToken(data.token);
+  return data.user;
+}
+
 export async function apiSignup(name: string, email: string, password: string) {
   return apiRequest<SignupResponse>("/auth/signup", {
     method: "POST",

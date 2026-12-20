@@ -10,6 +10,7 @@ import {
 import { Navigate } from "react-router-dom";
 import {
   apiForgotPassword,
+  apiGoogleLogin,
   apiLogin,
   apiMe,
   apiResendVerification,
@@ -26,6 +27,7 @@ type AuthContextValue = {
   user: SessionUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<SessionUser>;
+  loginWithGoogle: (credential: string) => Promise<SessionUser>;
   signup: (
     name: string,
     email: string,
@@ -71,6 +73,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const next = await apiLogin(email, password);
+    setUser(next);
+    return next;
+  }, []);
+
+  const loginWithGoogle = useCallback(async (credential: string) => {
+    const next = await apiGoogleLogin(credential);
     setUser(next);
     return next;
   }, []);
@@ -124,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       login,
+      loginWithGoogle,
       signup,
       verifyEmail,
       resendVerification,
@@ -136,6 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       login,
+      loginWithGoogle,
       signup,
       verifyEmail,
       resendVerification,

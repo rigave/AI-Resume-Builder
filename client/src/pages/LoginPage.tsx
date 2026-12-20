@@ -2,12 +2,13 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Lock, Mail } from "lucide-react";
 import AuthCard, { AuthInput } from "../components/AuthCard";
+import GoogleAuthButton from "../components/GoogleAuthButton";
 import { ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { user, login } = useAuth();
+  const { user, login, loginWithGoogle } = useAuth();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -47,6 +48,12 @@ export default function LoginPage() {
     } finally {
       setPending(false);
     }
+  };
+
+  const handleGoogleCredential = async (credential: string) => {
+    setError("");
+    await loginWithGoogle(credential);
+    navigate("/dashboard", { replace: true });
   };
 
   return (
@@ -94,6 +101,11 @@ export default function LoginPage() {
         >
           {pending ? "Logging in..." : "Login"}
         </button>
+
+        <GoogleAuthButton
+          onCredential={handleGoogleCredential}
+          onError={setError}
+        />
 
         <p className="mt-[8px] text-center text-[12.5px] leading-[18px] text-[#555b57]">
           Don&apos;t have an account?{" "}
