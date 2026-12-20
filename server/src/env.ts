@@ -7,7 +7,9 @@ const optionalSecret = z.preprocess(
 );
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  // Fail closed: if NODE_ENV is omitted in deployment, treat it as production
+  // so development-only email codes are never exposed.
+  NODE_ENV: z.enum(["development", "test", "production"]).default("production"),
   PORT: z.coerce.number().int().positive().default(5001),
   CLIENT_URL: z.string().default("http://localhost:5173"),
 
