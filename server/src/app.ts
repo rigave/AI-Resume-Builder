@@ -69,7 +69,14 @@ export function createApp() {
   });
 
   app.get("/api/health", (_req, res) => {
-    res.json({ status: "ok", uptime: process.uptime() });
+    res.json({
+      status: "ok",
+      uptime: process.uptime(),
+      commit: env.RENDER_GIT_COMMIT?.slice(0, 7) ?? "local",
+      environment: env.NODE_ENV,
+      emailConfigured: Boolean(env.SENDGRID_API_KEY && env.EMAIL_FROM),
+      googleConfigured: Boolean(env.GOOGLE_CLIENT_ID),
+    });
   });
 
   app.use("/api/auth", authLimiter, authRoutes);

@@ -246,7 +246,8 @@ render.yaml            API blueprint, env vars, health check
 3. The build applies `prisma migrate deploy` to Neon. Keep the direct URL in
    `DIRECT_URL` so migrations bypass the connection pooler.
 4. After the first deploy, confirm `https://<service>.onrender.com/api/health`
-   returns `{"status":"ok"}`.
+   returns `"status":"ok"` and shows the deployed `commit`, `environment`,
+   `emailConfigured`, and `googleConfigured` fields.
 
 ### Client on Vercel
 

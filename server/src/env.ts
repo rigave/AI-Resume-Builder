@@ -10,6 +10,10 @@ const envSchema = z.object({
   // Fail closed: if NODE_ENV is omitted in deployment, treat it as production
   // so development-only email codes are never exposed.
   NODE_ENV: z.enum(["development", "test", "production"]).default("production"),
+  // Injected by Render at runtime; used to keep development-only email codes
+  // disabled in hosted deployments even if NODE_ENV is misconfigured.
+  RENDER: optionalSecret,
+  RENDER_GIT_COMMIT: optionalSecret,
   PORT: z.coerce.number().int().positive().default(5001),
   CLIENT_URL: z.string().default("http://localhost:5173"),
 

@@ -148,6 +148,10 @@ function getTransporter(): Transporter<SendGridInfo> {
   return transporter;
 }
 
+function isProductionRuntime() {
+  return env.NODE_ENV === "production" || env.RENDER === "true";
+}
+
 function clientBaseUrl() {
   const first = env.CLIENT_URL.split(",")[0]?.trim() || "http://localhost:5173";
   return first.replace(/\/+$/, "");
@@ -187,7 +191,7 @@ async function sendEmail(input: {
   text: string;
 }): Promise<boolean> {
   if (!env.SENDGRID_API_KEY) {
-    if (env.NODE_ENV === "production") {
+    if (isProductionRuntime()) {
       throw new ApiError(503, "Email delivery is not configured on the server");
     }
 
@@ -234,7 +238,7 @@ async function sendEmail(input: {
 
 export function assertEmailConfigured() {
   if (
-    env.NODE_ENV === "production" &&
+    isProductionRuntime() &&
     (!env.SENDGRID_API_KEY || !env.EMAIL_FROM)
   ) {
     throw new ApiError(503, "Email delivery is not configured on the server");
