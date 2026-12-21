@@ -15,6 +15,9 @@ export type PlanConfig = {
 /**
  * The three public plans. Change pricing or limits here and both the API and
  * Razorpay order creation pick them up.
+ *
+ * Launch pricing is intentionally low. Raise these values later; existing
+ * payments and subscriptions keep the amounts they were purchased at.
  */
 export const PLANS: Record<PlanId, PlanConfig> = {
   free: {
@@ -35,7 +38,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     id: "pro",
     name: "Pro",
     tagline: "For active job seekers",
-    price: { monthly: 499, yearly: 4999 },
+    price: { monthly: 49, yearly: 499 },
     aiCredits: 100,
     maxResumes: 20,
     features: [
@@ -50,7 +53,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     id: "premium",
     name: "Premium",
     tagline: "For power users and coaches",
-    price: { monthly: 1299, yearly: 12999 },
+    price: { monthly: 99, yearly: 999 },
     aiCredits: -1,
     maxResumes: -1,
     features: [

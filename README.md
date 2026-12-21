@@ -32,8 +32,8 @@ to the print/PDF output. Template definitions live in
 | Plan | Monthly | Yearly | Resumes | AI credits |
 | --- | --- | --- | --- | --- |
 | Starter (free) | — | — | 1 | 5 lifetime |
-| Pro | ₹499 | ₹4,999 | 20 | 100 / month |
-| Premium | ₹1,299 | ₹12,999 | Unlimited | Unlimited |
+| Pro | ₹49 | ₹499 | 20 | 100 / month |
+| Premium | ₹99 | ₹999 | Unlimited | Unlimited |
 
 Plans, prices, and limits live in `server/src/config/plans.ts`. The free tier can
 be removed there if the app should be fully paid.
